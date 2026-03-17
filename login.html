@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login — RekapPanel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="panel.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-wrap{width:100%;max-width:400px;padding:16px}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 36px;box-shadow:0 0 60px rgba(255,170,0,0.06),0 32px 80px rgba(0,0,0,0.5);animation:slideUp .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.login-logo-icon{width:44px;height:44px;background:var(--grad);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.login-logo-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.5px}
+.login-logo-name span{color:var(--accent)}
+h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:28px}
+.field{margin-bottom:16px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 15px;font-family:'Manrope',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color .2s}
+input:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted)}
+.btn-login{width:100%;padding:13px;background:var(--grad);border:none;border-radius:10px;color:#fff;font-family:'Manrope',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;transition:opacity .2s,transform .15s}
+.btn-login:hover{opacity:.9;transform:translateY(-1px)}
+.btn-login:active{transform:none}
+.err{display:none;margin-top:14px;padding:11px 14px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:9px;color:#fca5a5;font-size:13px}
+</style>
+</head>
+<body>
+<div class="login-wrap">
+<div class="login-card">
+  <div class="login-logo">
+    <div class="login-logo-icon">📊</div>
+    <div class="login-logo-name">Rekap<span>Panel</span></div>
+  </div>
+  <h2>Masuk ke Panel</h2>
+  <p class="sub">Dashboard admin bot rekap Telegram</p>
+  <div class="field"><label>Username</label><input id="u" type="text" placeholder="Username admin" autocomplete="username"></div>
+  <div class="field"><label>Password</label><input id="p" type="password" placeholder="Password" autocomplete="current-password"></div>
+  <button class="btn-login" onclick="login()">Masuk →</button>
+  <div class="err" id="err"></div>
+</div>
+</div>
+<script>
+// Cek session — kalau sudah login langsung redirect ke dashboard
+(async () => {
+  try {
+    const r = await fetch('/api/me');
+    const d = await r.json();
+    if (d.loggedIn) location.replace('/dashboard');
+  } catch {}
+})();
+
+document.getElementById('p').onkeydown=e=>{if(e.key==='Enter')login()};
+async function login(){
+  const u=document.getElementById('u').value.trim();
+  const p=document.getElementById('p').value;
+  const err=document.getElementById('err');
+  err.style.display='none';
+  if(!u||!p){err.textContent='Username dan password wajib diisi';err.style.display='block';return}
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  const d=await r.json();
+  if(d.ok){location.href='/dashboard'}
+  else{err.textContent=d.msg||'Login gagal';err.style.display='block'}
+}
+</script>
+</body></html>

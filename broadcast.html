@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Broadcast — RekapPanel</title>
+<link rel="stylesheet" href="panel.css">
+<style>
+.seg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.seg-card {
+  border:2px solid var(--border2); border-radius:11px; padding:14px 15px;
+  cursor:pointer; transition:all .18s; position:relative; overflow:hidden; user-select:none;
+}
+.seg-card:hover { transform:translateY(-2px); }
+.seg-card.selected::after { content:'✓'; position:absolute; top:9px; right:11px; font-size:13px; font-weight:800; }
+.seg-card.col-green:hover, .seg-card.col-green.selected { border-color:var(--green); background:rgba(34,197,94,.06); }
+.seg-card.col-green.selected::after { color:var(--green); }
+.seg-card.col-amber:hover, .seg-card.col-amber.selected { border-color:var(--accent); background:rgba(240,165,0,.07); }
+.seg-card.col-amber.selected::after { color:var(--accent); }
+.seg-card.col-red:hover, .seg-card.col-red.selected { border-color:var(--red); background:rgba(239,68,68,.06); }
+.seg-card.col-red.selected::after { color:var(--red); }
+.seg-card.col-blue:hover, .seg-card.col-blue.selected { border-color:var(--blue); background:rgba(59,130,246,.06); }
+.seg-card.col-blue.selected::after { color:var(--blue); }
+.seg-ico { font-size:22px; margin-bottom:8px; }
+.seg-lbl { font-size:13px; font-weight:700; margin-bottom:3px; }
+.seg-dsc { font-size:11px; color:var(--muted2); line-height:1.4; }
+.seg-cnt { display:inline-block; background:var(--surface3); border-radius:6px; padding:3px 9px; font-size:12px; font-weight:800; font-family:'Syne',sans-serif; margin-top:9px; }
+
+.preview-pill {
+  background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+  padding:12px 16px; display:flex; align-items:center; gap:14px;
+}
+.prev-num { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; }
+.prev-lbl { font-size:12px; color:var(--muted2); }
+
+.hi-row { display:flex; align-items:center; padding:11px 18px; border-bottom:1px solid var(--border); gap:12px; }
+.hi-row:last-child { border-bottom:none; }
+.hi-row:hover { background:var(--surface2); }
+.hi-msg-text { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px; }
+.hi-meta-row { font-size:11px; color:var(--muted2); }
+.hi-num { font-size:13px; font-weight:700; }
+.hi-num-lbl { font-size:10px; color:var(--muted); }
+
+.prog-wrap { display:none; flex:1; height:5px; background:var(--surface3); border-radius:5px; overflow:hidden; }
+.prog-fill { height:100%; background:var(--grad); width:0%; border-radius:5px; transition:width .5s; animation:glimmer 1.5s infinite; }
+@keyframes glimmer { 0%,100%{opacity:1} 50%{opacity:.5} }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon">📊</div><div class="sb-logo-name">Rekap<span>Panel</span></div></div>
+  <nav class="sb-nav">
+    <div class="sb-section">Menu</div>
+    <a href="/dashboard"  class="sb-item"><span class="ico">🏠</span> Dashboard</a>
+    <a href="/users"      class="sb-item"><span class="ico">👤</span> Kelola User</a>
+    <a href="/groups"     class="sb-item"><span class="ico">👥</span> Kelola Grup</a>
+    <a href="/analytics"  class="sb-item"><span class="ico">📈</span> Analisis User</a>
+    <a href="/broadcast"  class="sb-item active"><span class="ico">📢</span> Broadcast</a>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-admin"><div class="sb-admin-av">👑</div><div><div class="sb-admin-name">Admin</div><div class="sb-admin-role">Super Admin</div></div><button class="sb-logout" onclick="doLogout()">⏻</button></div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title">Broadcast Pesan</span>
+    <div class="topbar-right"><div class="bot-dot"></div><span class="bot-label">Bot <b>Aktif</b></span></div>
+  </header>
+
+  <div class="content">
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+
+      <!-- KIRI -->
+      <div style="display:flex;flex-direction:column;gap:18px">
+
+        <!-- Step 1: Segmen -->
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">① Pilih Segmen Penerima</div><div class="card-sub">Klik kartu untuk memilih target broadcast</div></div>
+          </div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:16px">
+
+            <!-- Subscriber aktif -->
+            <div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin-bottom:10px">🟢 SUBSCRIBER AKTIF</div>
+              <div class="seg-grid">
+                <div class="seg-card col-green selected" data-t="all">
+                  <div class="seg-ico">📢</div><div class="seg-lbl">Semua Aktif</div>
+                  <div class="seg-dsc">User + Grup berlangganan</div>
+                  <div class="seg-cnt" id="c-all">—</div>
+                </div>
+                <div class="seg-card col-green" data-t="users_active">
+                  <div class="seg-ico">👤</div><div class="seg-lbl">User Aktif</div>
+                  <div class="seg-dsc">Hanya user private aktif</div>
+                  <div class="seg-cnt" id="c-users_active">—</div>
+                </div>
+                <div class="seg-card col-green" data-t="groups_active">
+                  <div class="seg-ico">👥</div><div class="seg-lbl">Grup Aktif</div>
+                  <div class="seg-dsc">Hanya grup berlangganan</div>
+                  <div class="seg-cnt" id="c-groups_active">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- Non-subscriber -->
+            <div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:10px">🔴 NON-SUBSCRIBER — TARGET PROSPEK</div>
+              <div class="seg-grid">
+                <div class="seg-card col-red" data-t="expired">
+                  <div class="seg-ico">⏰</div><div class="seg-lbl">Expired</div>
+                  <div class="seg-dsc">Pernah subscribe, sudah kadaluarsa — prospek re-subscribe</div>
+                  <div class="seg-cnt" id="c-expired">—</div>
+                </div>
+                <div class="seg-card col-red" data-t="unregistered">
+                  <div class="seg-ico">👻</div><div class="seg-lbl">Belum Daftar</div>
+                  <div class="seg-dsc">Chat ke bot tapi tidak pernah subscribe</div>
+                  <div class="seg-cnt" id="c-unregistered">—</div>
+                </div>
+                <div class="seg-card col-amber" data-t="non_subscriber">
+                  <div class="seg-ico">🎯</div><div class="seg-lbl">Semua Non-Sub</div>
+                  <div class="seg-dsc">Expired + belum daftar (tanpa duplikat)</div>
+                  <div class="seg-cnt" id="c-non_subscriber">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- Semua -->
+            <div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:10px">🔵 BLAST TOTAL</div>
+              <div class="seg-grid">
+                <div class="seg-card col-blue" data-t="all_visitors">
+                  <div class="seg-ico">🌐</div><div class="seg-lbl">Semua Visitor</div>
+                  <div class="seg-dsc">Semua yang pernah chat ke bot (aktif + non-aktif)</div>
+                  <div class="seg-cnt" id="c-all_visitors">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="preview-pill">
+              <div>
+                <div class="prev-num" id="prevNum" style="color:var(--green)">—</div>
+                <div class="prev-lbl">penerima akan menerima pesan ini</div>
+              </div>
+              <div style="width:1px;height:40px;background:var(--border)"></div>
+              <div style="font-size:13px;color:var(--muted2)" id="prevDesc">Pilih segmen di atas ↑</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Pesan -->
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">② Tulis Pesan Broadcast</div></div>
+            <div class="card-actions">
+              <select id="parseMode" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 11px;font-size:12px;color:var(--text);outline:none;font-family:inherit">
+                <option value="HTML">HTML</option>
+                <option value="Markdown">Markdown</option>
+                <option value="">Plain Text</option>
+              </select>
+            </div>
+          </div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+            <textarea id="msgInput" placeholder="Tulis pesan broadcast di sini...&#10;&#10;Contoh:&#10;&lt;b&gt;🔔 Info Penting&lt;/b&gt;&#10;&#10;Teks biasa di sini." style="min-height:150px"></textarea>
+            <div style="display:flex;align-items:center;gap:14px">
+              <button class="btn btn-primary" id="btnSend" onclick="sendBroadcast()" style="padding:12px 26px;font-size:14px">🚀 Kirim Sekarang</button>
+              <div class="prog-wrap" id="progWrap"><div class="prog-fill" id="progFill"></div></div>
+              <span id="sendStat" style="font-size:12px;color:var(--muted2)"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KANAN -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">⚡ Template Cepat</div></div>
+          <div style="padding:12px;display:flex;flex-direction:column;gap:5px">
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('promo')">🎉 Promo / Penawaran</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('expire_warn')">⚠️ Peringatan Expire</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('invite')">📣 Ajak Berlangganan</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('maintenance')">🔧 Maintenance</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('update')">🆕 Update Bot</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;text-align:left;gap:9px" onclick="tpl('reactivate')">🔄 Reaktivasi User</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">📖 Format HTML</div></div>
+          <div style="padding:12px 16px;display:flex;flex-direction:column;gap:5px;font-size:12px">
+            <div style="display:flex;gap:8px"><code style="color:var(--accent);background:var(--surface2);padding:2px 6px;border-radius:4px">&lt;b&gt;teks&lt;/b&gt;</code><span style="color:var(--muted2)">→ <b>Tebal</b></span></div>
+            <div style="display:flex;gap:8px"><code style="color:var(--accent);background:var(--surface2);padding:2px 6px;border-radius:4px">&lt;i&gt;teks&lt;/i&gt;</code><span style="color:var(--muted2)">→ <i>Miring</i></span></div>
+            <div style="display:flex;gap:8px"><code style="color:var(--accent);background:var(--surface2);padding:2px 6px;border-radius:4px">&lt;u&gt;teks&lt;/u&gt;</code><span style="color:var(--muted2)">→ <u>Garis bawah</u></span></div>
+            <div style="display:flex;gap:8px"><code style="color:var(--accent);background:var(--surface2);padding:2px 6px;border-radius:4px">&lt;code&gt;teks&lt;/code&gt;</code><span style="color:var(--muted2)">→ monospace</span></div>
+            <div style="display:flex;gap:8px"><code style="color:var(--accent);background:var(--surface2);padding:2px 6px;border-radius:4px">&lt;a href="…"&gt;link&lt;/a&gt;</code><span style="color:var(--muted2)">→ Tautan</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">📜 Riwayat</div></div>
+          <div id="histEl" style="max-height:280px;overflow-y:auto">
+            <div style="padding:28px;text-align:center;color:var(--muted);font-size:12px">Belum ada riwayat</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="panel-common.js"></script>
+<script>
+let selTarget = 'all';
+let cnts = {};
+const hist = [];
+
+const META = {
+  all:            { lbl:'Semua Aktif',   ico:'📢', clr:'var(--green)' },
+  users_active:   { lbl:'User Aktif',    ico:'👤', clr:'var(--green)' },
+  groups_active:  { lbl:'Grup Aktif',    ico:'👥', clr:'var(--green)' },
+  expired:        { lbl:'Expired',       ico:'⏰', clr:'var(--red)'   },
+  unregistered:   { lbl:'Belum Daftar',  ico:'👻', clr:'var(--red)'   },
+  non_subscriber: { lbl:'Semua Non-Sub', ico:'🎯', clr:'var(--accent)'},
+  all_visitors:   { lbl:'Semua Visitor', ico:'🌐', clr:'var(--blue)'  }
+};
+
+const TMPLS = {
+  promo:        `🎉 <b>Promo Spesial!</b>\n\nDapatkan akses bot rekap dengan harga spesial!\n\n✅ Rekap otomatis KECIL & BESAR\n✅ Hitung win cepat & akurat\n✅ Support aktif\n\nHubungi admin 👉 @admin`,
+  expire_warn:  `⚠️ <b>Langganan Hampir Berakhir</b>\n\nHai! Langganan bot kamu akan segera habis.\n\nJangan sampai terputus, perpanjang sekarang!\nHubungi 👉 @admin`,
+  invite:       `👋 <b>Halo! Sudah Coba Bot Rekap Kami?</b>\n\nBot kami bisa membantu menghitung:\n📊 Rekap KECIL & BESAR otomatis\n💰 Kalkulasi win akurat\n⚡ Cepat & mudah digunakan\n\nDaftar sekarang 👉 @admin`,
+  maintenance:  `🔧 <b>Maintenance Sebentar</b>\n\nBot sedang maintenance, mohon tunggu sebentar.\n\n⏱ Estimasi: <b>30 menit</b>\n\nMaaf atas ketidaknyamanannya 🙏`,
+  update:       `🆕 <b>Bot Diperbarui!</b>\n\n✨ Fitur baru tersedia\n🚀 Performa lebih cepat\n🐛 Bug sudah diperbaiki\n\nCoba sekarang dan rasakan bedanya!`,
+  reactivate:   `🔄 <b>Kami Rindu Kamu!</b>\n\nHai! Sudah lama tidak aktif?\n\nAktifkan kembali langganan dan nikmati semua fitur bot rekap kami.\n\nHubungi admin untuk info perpanjangan 👉 @admin`
+};
+
+function tpl(k) { document.getElementById('msgInput').value = TMPLS[k] || ''; }
+
+async function loadCounts() {
+  const r = await fetch('/api/broadcast/preview');
+  cnts = await r.json();
+  for (const [k, v] of Object.entries(cnts)) {
+    const el = document.getElementById('c-' + k);
+    if (el) el.textContent = v;
+  }
+  updatePreview();
+}
+
+// attach click handlers to seg-cards
+document.querySelectorAll('.seg-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.seg-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selTarget = card.dataset.t;
+    updatePreview();
+  });
+});
+
+function updatePreview() {
+  const n = cnts[selTarget] ?? 0;
+  const m = META[selTarget] || {};
+  const pn = document.getElementById('prevNum');
+  pn.textContent = n;
+  pn.style.color  = m.clr || 'var(--accent)';
+  document.getElementById('prevDesc').textContent = `${m.ico||''} ${m.lbl||selTarget}`;
+}
+
+async function sendBroadcast() {
+  const msg  = document.getElementById('msgInput').value.trim();
+  const mode = document.getElementById('parseMode').value;
+  if (!msg) return toast('Pesan kosong', 'Isi pesan terlebih dahulu', 'err');
+  const cnt = cnts[selTarget] || 0;
+  if (cnt === 0) return toast('Tidak ada penerima', 'Segmen ini tidak memiliki penerima', 'err');
+
+  const btn  = document.getElementById('btnSend');
+  const prog = document.getElementById('progWrap');
+  const fill = document.getElementById('progFill');
+  const stat = document.getElementById('sendStat');
+
+  setBusy(btn, true);
+  prog.style.display = 'block';
+  fill.style.width   = '35%';
+  stat.textContent   = `Mengirim ke ${cnt} penerima...`;
+
+  try {
+    fill.style.width = '75%';
+    const r = await fetch('/api/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: selTarget, message: msg, parseMode: mode })
+    });
+    const d = await r.json();
+    fill.style.width = '100%';
+    setTimeout(() => { prog.style.display = 'none'; fill.style.width = '0%'; }, 700);
+
+    if (d.ok) {
+      toast('Broadcast Selesai! 🎉', `Terkirim: ${d.sent} | Gagal: ${d.failed}`, 'ok');
+      stat.textContent = `✅ ${d.sent} terkirim, ${d.failed} gagal`;
+      addHist(selTarget, msg, d.sent, d.failed);
+      loadCounts();
+    } else {
+      toast('Gagal', d.msg || 'Error', 'err');
+      stat.textContent = '❌ Gagal';
+      prog.style.display = 'none';
+    }
+  } catch {
+    toast('Error', 'Tidak dapat terhubung ke server', 'err');
+    prog.style.display = 'none'; stat.textContent = '';
+  }
+  setBusy(btn, false);
+}
+
+function addHist(t, msg, sent, failed) {
+  const m = META[t] || {};
+  hist.unshift({ m, txt: msg.replace(/<[^>]*>/g,'').slice(0, 50), sent, failed, time: new Date() });
+  renderHist();
+}
+
+function renderHist() {
+  const el = document.getElementById('histEl');
+  if (!hist.length) { el.innerHTML = '<div style="padding:28px;text-align:center;color:var(--muted);font-size:12px">Belum ada riwayat</div>'; return; }
+  el.innerHTML = hist.slice(0,15).map(h => `
+    <div class="hi-row">
+      <span style="font-size:18px">${h.m.ico||'📢'}</span>
+      <div style="flex:1;min-width:0">
+        <div class="hi-msg-text">${escHtml(h.txt)}…</div>
+        <div class="hi-meta-row">${h.m.lbl||''} · ${timeSince(h.time)}</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-shrink:0">
+        <div style="text-align:center"><div class="hi-num" style="color:var(--green)">${h.sent}</div><div class="hi-num-lbl">OK</div></div>
+        <div style="text-align:center"><div class="hi-num" style="color:${h.failed?'var(--red)':'var(--muted2)'}">${h.failed}</div><div class="hi-num-lbl">Gagal</div></div>
+      </div>
+    </div>`).join('');
+}
+
+loadCounts();
+</script>
+</body></html>

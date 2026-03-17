@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kelola Grup — RekapPanel</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon">📊</div><div class="sb-logo-name">Rekap<span>Panel</span></div></div>
+  <nav class="sb-nav">
+    <div class="sb-section">Menu</div>
+    <a href="/dashboard" class="sb-item"><span class="ico">🏠</span> Dashboard</a>
+    <a href="/users"     class="sb-item"><span class="ico">👤</span> Kelola User</a>
+    <a href="/groups"    class="sb-item active"><span class="ico">👥</span> Kelola Grup</a>
+    <a href="/analytics"  class="sb-item"><span class="ico">📈</span> Analisis User</a>
+    <a href="/broadcast" class="sb-item"><span class="ico">📢</span> Broadcast</a>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-admin">
+      <div class="sb-admin-av">👑</div>
+      <div><div class="sb-admin-name">Admin</div><div class="sb-admin-role">Super Admin</div></div>
+      <button class="sb-logout" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title">Kelola Grup</span>
+    <div class="topbar-right">
+      <div class="bot-dot"></div>
+      <span class="bot-label">Bot <b>Aktif</b></span>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Info -->
+    <div style="background:rgba(240,165,0,.06);border:1px solid rgba(240,165,0,.18);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;font-size:13px;color:var(--muted2);display:flex;align-items:center;gap:10px">
+      <span style="font-size:18px">💡</span>
+      <span>Gunakan <b style="color:var(--text)">/cekid</b> di dalam grup Telegram untuk mendapatkan ID grup. ID grup biasanya dimulai dengan tanda minus, contoh: <code style="color:var(--accent)">-1001234567890</code></span>
+    </div>
+
+    <!-- Tambah Grup -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">➕ Tambah Grup</div>
+          <div class="card-sub">Tambahkan ID grup Telegram beserta durasi langganan</div>
+        </div>
+      </div>
+      <div class="card-form">
+        <div class="field" style="max-width:260px">
+          <label>ID Grup Telegram</label>
+          <input id="addId" type="text" placeholder="Contoh: -1001234567890">
+        </div>
+        <div class="field" style="max-width:180px">
+          <label>Durasi Langganan</label>
+          <select id="addDurasi">
+            <option value="1 hari">1 Hari</option>
+            <option value="1 minggu">1 Minggu</option>
+            <option value="1 bulan" selected>1 Bulan</option>
+            <option value="1 tahun">1 Tahun</option>
+            <option value="permanen">Permanen</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:150px;flex:0">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" id="btnAdd" onclick="addGroup()">➕ Tambahkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daftar Grup -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">📋 Daftar Grup</div>
+          <div class="card-sub" id="groupCount">Memuat...</div>
+        </div>
+        <div class="card-actions">
+          <input class="search-input" id="search" placeholder="🔍 Cari ID grup..." oninput="renderTable()" style="width:220px">
+          <button class="btn btn-ghost btn-sm" onclick="loadGroups()">↻</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID Grup</th>
+              <th>Expired</th>
+              <th>Ditambahkan</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="6" class="loading-cell">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pag">
+        <span id="pagInfo">—</span>
+        <div class="pag-btns" id="pagBtns"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Masa Aktif Grup</h3>
+    <div class="field">
+      <label>ID Grup</label>
+      <input id="editId" readonly style="opacity:.6;font-size:12px">
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Durasi Baru</label>
+      <select id="editDurasi">
+        <option value="1 hari">1 Hari</option>
+        <option value="1 minggu">1 Minggu</option>
+        <option value="1 bulan">1 Bulan</option>
+        <option value="1 tahun">1 Tahun</option>
+        <option value="permanen">Permanen</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('editModal')">Batal</button>
+      <button class="btn btn-primary" id="btnEdit" onclick="saveEdit()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Hapus -->
+<div class="modal-bg" id="delModal">
+  <div class="modal">
+    <h3>🗑️ Hapus Grup</h3>
+    <p style="color:var(--muted2);font-size:13px">Yakin ingin menghapus grup <b id="delIdLabel" style="color:var(--text);font-size:11px;font-family:monospace"></b>?<br>Aksi ini tidak dapat dibatalkan.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('delModal')">Batal</button>
+      <button class="btn btn-danger" id="btnDel" onclick="confirmDel()">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="panel-common.js"></script>
+<script>
+let allGroups = [], page = 1, perPage = 15;
+
+async function loadGroups() {
+  const r = await fetch('/api/groups');
+  allGroups = await r.json();
+  page = 1;
+  renderTable();
+}
+
+function renderTable() {
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const filtered = q ? allGroups.filter(g => g.id.includes(q)) : allGroups;
+
+  const totalPages = Math.ceil(filtered.length / perPage) || 1;
+  if (page > totalPages) page = totalPages;
+  const slice = filtered.slice((page-1)*perPage, page*perPage);
+
+  document.getElementById('groupCount').textContent = `${filtered.length} grup terdaftar`;
+
+  const tbody = document.getElementById('tbody');
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="empty-ico">👥</div><p>Tidak ada grup ditemukan</p></div></td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map((g, i) => `
+      <tr>
+        <td style="color:var(--muted);font-size:12px">${(page-1)*perPage+i+1}</td>
+        <td class="mono" style="font-size:12px">${escHtml(g.id)}</td>
+        <td style="font-size:12px">${escHtml(g.expLabel)}</td>
+        <td style="font-size:11px;color:var(--muted2)">${timeSince(g.addedAt)}</td>
+        <td><span class="badge ${g.aktif?'badge-green':'badge-red'}">${g.aktif?'✅ Aktif':'❌ Expired'}</span></td>
+        <td>
+          <div class="td-act">
+            <button class="btn btn-edit btn-sm" onclick="openEdit('${escHtml(g.id)}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="openDel('${escHtml(g.id)}')">Hapus</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  document.getElementById('pagInfo').textContent = `${filtered.length} grup · Hal. ${page}/${totalPages}`;
+  const btns = document.getElementById('pagBtns');
+  let h = `<button class="pag-btn" onclick="goPage(${page-1})" ${page<=1?'disabled':''}>‹</button>`;
+  for (let i=Math.max(1,page-2); i<=Math.min(totalPages,page+2); i++)
+    h += `<button class="pag-btn ${i===page?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  h += `<button class="pag-btn" onclick="goPage(${page+1})" ${page>=totalPages?'disabled':''}>›</button>`;
+  btns.innerHTML = h;
+}
+
+function goPage(p) { page = p; renderTable(); }
+
+async function addGroup() {
+  const id  = document.getElementById('addId').value.trim();
+  const dur = document.getElementById('addDurasi').value;
+  if (!id) return toast('Error', 'ID grup wajib diisi', 'err');
+  const btn = document.getElementById('btnAdd');
+  setBusy(btn, true);
+  const r = await fetch('/api/groups', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id, durasi: dur })
+  });
+  const d = await r.json();
+  setBusy(btn, false);
+  if (d.ok) { toast('Berhasil', d.msg, 'ok'); document.getElementById('addId').value = ''; loadGroups(); }
+  else toast('Gagal', d.msg, 'err');
+}
+
+let editingId = '';
+function openEdit(id) {
+  editingId = id;
+  document.getElementById('editId').value = id;
+  openModal('editModal');
+}
+async function saveEdit() {
+  const dur = document.getElementById('editDurasi').value;
+  const btn = document.getElementById('btnEdit');
+  setBusy(btn, true);
+  const r = await fetch(`/api/groups/${encodeURIComponent(editingId)}`, {
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ durasi: dur })
+  });
+  const d = await r.json();
+  setBusy(btn, false);
+  closeModal('editModal');
+  if (d.ok) { toast('Diperbarui', d.msg, 'ok'); loadGroups(); }
+  else toast('Gagal', d.msg, 'err');
+}
+
+let delId = '';
+function openDel(id) {
+  delId = id;
+  document.getElementById('delIdLabel').textContent = id;
+  openModal('delModal');
+}
+async function confirmDel() {
+  const btn = document.getElementById('btnDel');
+  setBusy(btn, true);
+  const r = await fetch(`/api/groups/${encodeURIComponent(delId)}`, { method:'DELETE' });
+  const d = await r.json();
+  setBusy(btn, false);
+  closeModal('delModal');
+  if (d.ok) { toast('Dihapus', d.msg, 'ok'); loadGroups(); }
+  else toast('Gagal', d.msg, 'err');
+}
+
+loadGroups();
+</script>
+</body></html>

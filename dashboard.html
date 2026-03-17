@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — RekapPanel</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">📊</div>
+    <div class="sb-logo-name">Rekap<span>Panel</span></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Menu</div>
+    <a href="/dashboard" class="sb-item active"><span class="ico">🏠</span> Dashboard</a>
+    <a href="/users"     class="sb-item"><span class="ico">👤</span> Kelola User</a>
+    <a href="/groups"    class="sb-item"><span class="ico">👥</span> Kelola Grup</a>
+    <a href="/analytics"  class="sb-item"><span class="ico">📈</span> Analisis User</a>
+    <a href="/broadcast" class="sb-item"><span class="ico">📢</span> Broadcast</a>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-admin">
+      <div class="sb-admin-av">👑</div>
+      <div><div class="sb-admin-name">Admin</div><div class="sb-admin-role">Super Admin</div></div>
+      <button class="sb-logout" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title">Dashboard</span>
+    <div class="topbar-right">
+      <div class="bot-dot"></div>
+      <span class="bot-label">Bot <b>Aktif</b></span>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Stat cards -->
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr))">
+      <div class="stat-card c-green">
+        <div class="stat-ico green">&#x2705;</div>
+        <div class="stat-lbl">User Aktif</div>
+        <div class="stat-val" id="sUA">&#x2014;</div>
+        <div class="stat-sub">Langganan valid</div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="stat-ico red">&#x23F0;</div>
+        <div class="stat-lbl">User Expired</div>
+        <div class="stat-val" id="sUE">&#x2014;</div>
+        <div class="stat-sub">Perlu diperpanjang</div>
+      </div>
+      <div class="stat-card c-amber">
+        <div class="stat-ico amber">&#x1F465;</div>
+        <div class="stat-lbl">Grup Aktif</div>
+        <div class="stat-val" id="sGA">&#x2014;</div>
+        <div class="stat-sub">Grup berlangganan</div>
+      </div>
+      <div class="stat-card c-blue">
+        <div class="stat-ico blue">&#x1F480;</div>
+        <div class="stat-lbl">Grup Expired</div>
+        <div class="stat-val" id="sGE">&#x2014;</div>
+        <div class="stat-sub">Grup tidak aktif</div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(59,130,246,.2)">
+        <div class="stat-ico blue">&#x1F47B;</div>
+        <div class="stat-lbl">Belum Daftar</div>
+        <div class="stat-val" id="sUR">&#x2014;</div>
+        <div class="stat-sub">Prospek subscriber</div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(240,165,0,.2)">
+        <div class="stat-ico amber">&#x1F310;</div>
+        <div class="stat-lbl">Total Visitor</div>
+        <div class="stat-val" id="sVIS">&#x2014;</div>
+        <div class="stat-sub">Pernah chat ke bot</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+      <a href="/analytics" class="btn btn-ghost btn-sm">&#x1F47B; Lihat yang Belum Daftar</a>
+      <a href="/analytics" class="btn btn-ghost btn-sm">&#x23F0; Lihat yang Expired</a>
+      <a href="/broadcast" class="btn btn-ghost btn-sm">&#x1F4E2; Broadcast ke Non-Sub</a>
+    </div>
+
+    <!-- Quick tables side by side -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+      <!-- Recent users -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">👤 User Terbaru</div>
+            <div class="card-sub">5 user terakhir ditambahkan</div>
+          </div>
+          <div class="card-actions">
+            <a href="/users" class="btn btn-ghost btn-sm">Lihat Semua →</a>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID User</th><th>Expired</th><th>Status</th></tr></thead>
+            <tbody id="tbUser"><tr><td colspan="3" class="loading-cell">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent groups -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">👥 Grup Terbaru</div>
+            <div class="card-sub">5 grup terakhir ditambahkan</div>
+          </div>
+          <div class="card-actions">
+            <a href="/groups" class="btn btn-ghost btn-sm">Lihat Semua →</a>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID Grup</th><th>Expired</th><th>Status</th></tr></thead>
+            <tbody id="tbGroup"><tr><td colspan="3" class="loading-cell">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="panel-common.js"></script>
+<script>
+async function loadStats() {
+  const r = await fetch('/api/stats');
+  const d = await r.json();
+  document.getElementById('sUA').textContent  = d.userAktif;
+  document.getElementById('sUE').textContent  = d.userExpired;
+  document.getElementById('sGA').textContent  = d.grupAktif;
+  document.getElementById('sGE').textContent  = d.grupExpired;
+  document.getElementById('sUR').textContent  = d.unregistered || 0;
+  document.getElementById('sVIS').textContent = d.visitors || 0;
+}
+
+async function loadRecent() {
+  const [ru, rg] = await Promise.all([fetch('/api/users'), fetch('/api/groups')]);
+  const users  = await ru.json();
+  const groups = await rg.json();
+
+  const u5 = users.slice(0, 5);
+  document.getElementById('tbUser').innerHTML = u5.length
+    ? u5.map(u => `<tr>
+        <td class="mono">${escHtml(u.id)}</td>
+        <td style="font-size:11px;color:var(--muted2)">${escHtml(u.expLabel)}</td>
+        <td><span class="badge ${u.aktif?'badge-green':'badge-red'}">${u.aktif?'Aktif':'Expired'}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" class="loading-cell">Belum ada user</td></tr>';
+
+  const g5 = groups.slice(0, 5);
+  document.getElementById('tbGroup').innerHTML = g5.length
+    ? g5.map(g => `<tr>
+        <td class="mono" style="font-size:11px">${escHtml(g.id)}</td>
+        <td style="font-size:11px;color:var(--muted2)">${escHtml(g.expLabel)}</td>
+        <td><span class="badge ${g.aktif?'badge-green':'badge-red'}">${g.aktif?'Aktif':'Expired'}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" class="loading-cell">Belum ada grup</td></tr>';
+}
+
+loadStats();
+loadRecent();
+setInterval(() => { loadStats(); loadRecent(); }, 30000);
+</script>
+</body></html>
